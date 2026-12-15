@@ -1,3 +1,6 @@
+@import "tailwindcss";
+@import "lenis/dist/lenis.css";
+
 :root {
   --bg: #f5f4ef;
   --bg-glass: rgba(245, 244, 239, 0.72);
@@ -14,28 +17,39 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
 
-html {
-  font-size: 16px;
-  background-color: var(--bg);
-  color: var(--ink);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+  html {
+    font-size: 16px;
+    background-color: var(--bg);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 
-body {
-  font-family: var(--font-sans);
-  background-color: var(--bg);
-  color: var(--ink);
-  overflow-x: hidden;
-  line-height: 1.55;
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    background-color: var(--bg);
+    color: var(--ink);
+    overflow-x: hidden;
+    line-height: 1.55;
+  }
+
+  img {
+    display: block;
+    max-width: 100%;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 }
 
 /* Fixed Interactive 3D Background Canvas */
@@ -53,17 +67,7 @@ main {
   z-index: 1;
 }
 
-img {
-  display: block;
-  max-width: 100%;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-.container {
+.poster-container {
   width: min(1380px, 92vw);
   margin-inline: auto;
 }
@@ -117,10 +121,10 @@ body.has-pointer .cursor-dot {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.95rem 4vw;
+  padding: 0.78rem 4vw;
   font-size: 0.82rem;
   letter-spacing: 0.02em;
-  background: rgba(245, 244, 239, 0.65);
+  background: rgba(245, 244, 239, 0.86);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--hairline);
@@ -156,37 +160,6 @@ body.has-pointer .cursor-dot {
 
 .nav-link:hover {
   color: var(--ink);
-}
-
-.lang-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.25rem 0.6rem;
-  border: 1px solid var(--hairline);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.65);
-}
-
-.lang-btn {
-  border: none;
-  background: transparent;
-  font: inherit;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--ink-muted);
-  cursor: pointer;
-  padding: 0.1rem 0.25rem;
-  transition: color 0.2s ease;
-}
-
-.lang-btn.is-active {
-  color: var(--accent);
-}
-
-.lang-sep {
-  color: var(--hairline);
-  font-size: 0.75rem;
 }
 
 /* 1. PURE FULL-BLEED HERO */
@@ -285,27 +258,6 @@ body.has-pointer .cursor-dot {
   display: inline-block;
   will-change: transform, opacity;
   transform-origin: 50% 100%;
-}
-
-.scroll-cue {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  font-size: 0.82rem;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  padding: 0.65rem 1.15rem;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.42);
-  background: rgba(20, 21, 19, 0.25);
-  backdrop-filter: blur(8px);
-  transition: background-color 0.3s ease, transform 0.3s ease;
-  white-space: nowrap;
-}
-
-.scroll-cue:hover {
-  background: rgba(20, 21, 19, 0.45);
-  transform: translateY(-2px);
 }
 
 /* 2. KINETIC STATEMENT + SURROUNDING FLOATING SCENES */
@@ -535,17 +487,6 @@ body.has-pointer .cursor-dot {
   border: 1px solid var(--hairline);
 }
 
-.card-media.mat-light {
-  background: #ffffff;
-  padding: 0.45rem;
-}
-
-.card-media.mat-light img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
 .card-media.mat-photo img {
   width: 100%;
   height: 100%;
@@ -723,40 +664,16 @@ body.has-pointer .cursor-dot {
   max-width: 40ch;
 }
 
-.story-counter {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.35rem;
-  margin-top: 1.75rem;
-  font-variant-numeric: tabular-nums;
-}
-
 .story-counter-num {
   font-family: var(--font-serif);
   font-style: italic;
-  font-size: clamp(2.4rem, 4vw, 3.4rem);
+  font-size: clamp(2.1rem, 3.6vw, 3rem);
   line-height: 1;
   color: var(--accent);
 }
 
 .story-counter-total {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--ink-muted);
-}
-
-.story-scene-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 1rem;
-  margin-left: 1rem;
-  padding: 0.4rem 0.85rem;
-  border-radius: 999px;
-  border: 1px solid var(--hairline);
-  background: var(--bg-glass);
-  backdrop-filter: blur(12px);
-  font-size: 0.74rem;
+  font-size: 0.9rem;
   font-weight: 600;
   color: var(--ink-muted);
 }
@@ -848,45 +765,12 @@ body.has-pointer .cursor-dot {
   color: var(--accent);
 }
 
-.sticky-badge-card {
-  margin-top: 2rem;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.7rem;
-  border-radius: 16px;
-  background: var(--bg-glass);
-  backdrop-filter: blur(14px);
-  border: 1px solid var(--hairline);
-  max-width: 390px;
-}
-
-.sticky-badge-card img {
-  width: 84px;
-  height: 84px;
-  border-radius: 11px;
-  object-fit: cover;
-  flex-shrink: 0;
-}
-
-.badge-card-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-}
-
 .visual-cap-num {
   font-family: var(--font-serif);
   font-style: italic;
-  font-size: 1.45rem;
+  font-size: 1.35rem;
   line-height: 1;
   color: var(--accent);
-}
-
-.visual-cap-text {
-  font-size: 0.82rem;
-  color: var(--ink-muted);
-  line-height: 1.4;
 }
 
 /* 6. OUTRO + EXPANDING GREEN CIRCULAR PORTAL */
@@ -1035,23 +919,6 @@ body.has-pointer .cursor-dot {
   font-weight: 600;
 }
 
-.back-top-btn {
-  padding: 0.65rem 1.2rem;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.42);
-  background: rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(8px);
-  font-size: 0.82rem;
-  font-weight: 600;
-  white-space: nowrap;
-  transition: background-color 0.25s ease, transform 0.25s ease;
-}
-
-.back-top-btn:hover {
-  background: rgba(255, 255, 255, 0.28);
-  transform: translateY(-2px);
-}
-
 /* Responsive */
 @media (max-width: 960px) {
   .nav-link {
@@ -1069,9 +936,6 @@ body.has-pointer .cursor-dot {
   }
   .story-sticky {
     position: static;
-  }
-  .story-scene-pill {
-    margin-left: 0;
   }
   .portal-credits {
     flex-direction: column;
