@@ -29,6 +29,8 @@ export default function App() {
   const [activeSlide, setActiveSlide] = useState(1);
   const [activeHowTo, setActiveHowTo] = useState(0);
   const [activeBenefit, setActiveBenefit] = useState(0);
+  const [elapsedSec, setElapsedSec] = useState(0);
+  const [timerOn, setTimerOn] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
@@ -38,6 +40,20 @@ export default function App() {
   const progressFillRef = useRef<HTMLDivElement>(null);
 
   const t = COPY[lang];
+
+  useEffect(() => {
+    if (!timerOn) return undefined;
+    const id = window.setInterval(() => setElapsedSec((s) => s + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [timerOn]);
+
+  const timerText = `${Math.floor(elapsedSec / 60)}:${String(elapsedSec % 60).padStart(2, "0")} / 3:00`;
+  const timerTone =
+    elapsedSec > 195
+      ? "bg-red-600 text-white border-red-600"
+      : elapsedSec >= 165
+        ? "bg-emerald-700 text-white border-emerald-700"
+        : "bg-white/75 text-neutral-800 border-black/15";
 
   useEffect(() => {
     document.body.setAttribute("data-lang", lang);
@@ -544,6 +560,21 @@ export default function App() {
           >
             {t.nav_benefits}
           </a>
+
+          <button
+            type="button"
+            className={`cursor-pointer rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums transition-colors ${timerTone}`}
+            title="Click: start/pause · Double-click: reset (3:00 target)"
+            aria-label={`Presentation timer ${timerText}`}
+            onClick={() => setTimerOn((v) => !v)}
+            onDoubleClick={() => {
+              setTimerOn(false);
+              setElapsedSec(0);
+            }}
+          >
+            {timerOn ? "● " : ""}
+            {timerText}
+          </button>
 
           <GlassTabs
             aria-label="Language"
