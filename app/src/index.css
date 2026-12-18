@@ -111,9 +111,9 @@ body.has-pointer .cursor-dot {
   background: rgba(29, 107, 68, 0.25);
 }
 
-/* Minimalist Sticky Navigation */
+/* Top Navigation */
 .site-nav {
-  position: fixed;
+  position: absolute;
   top: 0;
   left: 0;
   right: 0;
