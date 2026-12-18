@@ -96,8 +96,9 @@ main {
   background: var(--accent);
   pointer-events: none;
   z-index: 9999;
-  transform: translate(-50%, -50%) scale(1);
-  transition: transform 0.25s var(--ease-out), opacity 0.25s ease, background-color 0.25s ease;
+  transform: translate3d(-100px, -100px, 0) translate(-50%, -50%);
+  will-change: transform;
+  transition: opacity 0.25s ease, background-color 0.25s ease;
   opacity: 0;
   mix-blend-mode: multiply;
 }
@@ -107,7 +108,6 @@ body.has-pointer .cursor-dot {
 }
 
 .cursor-dot.is-hover {
-  transform: translate(-50%, -50%) scale(2.4);
   background: rgba(29, 107, 68, 0.25);
 }
 
@@ -124,9 +124,9 @@ body.has-pointer .cursor-dot {
   padding: 0.78rem 4vw;
   font-size: 0.82rem;
   letter-spacing: 0.02em;
-  background: rgba(245, 244, 239, 0.86);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(245, 244, 239, 0.88);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--hairline);
 }
 
@@ -242,7 +242,6 @@ body.has-pointer .cursor-dot {
 
 .line-inner {
   display: inline-block;
-  will-change: transform, opacity, filter;
   transform-origin: 50% 100%;
 }
 
@@ -256,7 +255,6 @@ body.has-pointer .cursor-dot {
 
 .word-inner {
   display: inline-block;
-  will-change: transform, opacity;
   transform-origin: 50% 100%;
 }
 
@@ -326,7 +324,6 @@ body.has-pointer .cursor-dot {
   line-height: 1.08;
   letter-spacing: -0.04em;
   text-transform: uppercase;
-  will-change: transform, opacity;
   transform-origin: 50% 100%;
 }
 
@@ -340,8 +337,8 @@ body.has-pointer .cursor-dot {
   padding: 3rem;
   border-radius: 22px;
   background: var(--bg-glass);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border: 1px solid var(--hairline);
 }
 
@@ -445,13 +442,12 @@ body.has-pointer .cursor-dot {
   flex: 0 0 clamp(320px, 38vw, 490px);
   display: flex;
   flex-direction: column;
-  background: var(--bg-card);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(250, 249, 245, 0.92);
   border: 1px solid var(--hairline);
   border-radius: 18px;
   padding: 1.15rem;
-  box-shadow: 0 14px 34px rgba(20, 21, 19, 0.05);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 14px 34px rgba(20, 21, 19, 0.05);
+  contain: layout style paint;
   transition: border-color 0.3s ease, transform 0.35s var(--ease-out);
 }
 
@@ -688,11 +684,10 @@ body.has-pointer .cursor-dot {
 .story-card {
   padding: 1.65rem 1.85rem;
   border-radius: 18px;
-  background: rgba(250, 249, 245, 0.72);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(250, 249, 245, 0.88);
   border: 1px solid var(--hairline);
-  box-shadow: 0 10px 30px rgba(20, 21, 19, 0.04);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 10px 30px rgba(20, 21, 19, 0.04);
+  contain: layout style paint;
   opacity: 0.62;
   transform: translateY(0) scale(0.985);
   transition:
@@ -706,9 +701,9 @@ body.has-pointer .cursor-dot {
 .story-card.is-active {
   opacity: 1;
   transform: translateY(-2px) scale(1);
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.95);
   border-color: rgba(29, 107, 68, 0.45);
-  box-shadow: 0 20px 44px rgba(29, 107, 68, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 20px 44px rgba(29, 107, 68, 0.09);
 }
 
 .story-card-top {

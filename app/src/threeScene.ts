@@ -8,6 +8,7 @@ export interface EcoThreeController {
   setStepAngle: (angle: number) => void;
   triggerEarthPulse: () => void;
   setPointer: (nx: number, ny: number) => void;
+  setScrollProgress: (p: number) => void;
   destroy: () => void;
 }
 
@@ -17,13 +18,19 @@ export function initThreeBackground(canvas: HTMLCanvasElement): EcoThreeControll
     stepAngle: 0,
     earthPulse: 0,
     loopProgress: 0,
+    scrollProgress: 0,
     pointerNX: 0,
     pointerNY: 0,
     weights: { intro: 1, examples: 0, howto: 0, benefits: 0 },
   };
 
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    alpha: true,
+    antialias: true,
+    powerPreference: "high-performance",
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.setSize(window.innerWidth, window.innerHeight);
 
   const scene = new THREE.Scene();
@@ -43,7 +50,8 @@ export function initThreeBackground(canvas: HTMLCanvasElement): EcoThreeControll
     color: 0xd9ebe0,
     roughness: 0.16,
     metalness: 0.05,
-    transmission: 0.58,
+    clearcoat: 0.85,
+    clearcoatRoughness: 0.14,
     transparent: true,
     opacity: 0.56,
   });
@@ -78,17 +86,17 @@ export function initThreeBackground(canvas: HTMLCanvasElement): EcoThreeControll
     new THREE.Vector2(0.33, 1.88),
     new THREE.Vector2(0.0, 1.88),
   ];
-  const bottleMesh = new THREE.Mesh(new THREE.LatheGeometry(bottlePts, 40), frostedGlassMat);
+  const bottleMesh = new THREE.Mesh(new THREE.LatheGeometry(bottlePts, 28), frostedGlassMat);
   bottleMesh.position.set(3.4, -0.1, -1.5);
   bottleMesh.rotation.z = -0.14;
   introGroup.add(bottleMesh);
 
-  const introRingA = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.045, 16, 90), emeraldMat);
+  const introRingA = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.045, 12, 56), emeraldMat);
   introRingA.position.set(-3.5, 0.3, -2.5);
   introRingA.rotation.set(0.8, 0.4, 0);
   introGroup.add(introRingA);
 
-  const introRingB = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.035, 16, 70), wireEcoMat);
+  const introRingB = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.035, 12, 48), wireEcoMat);
   introRingB.position.set(3.4, -0.1, -1.5);
   introRingB.rotation.set(1.1, -0.3, 0.2);
   introGroup.add(introRingB);
@@ -98,7 +106,7 @@ export function initThreeBackground(canvas: HTMLCanvasElement): EcoThreeControll
   const examplesGroup = new THREE.Group();
   examplesGroup.position.set(0, 0.2, -2.2);
   for (let i = 0; i < 3; i++) {
-    const arcGeo = new THREE.TorusGeometry(2.85, 0.22, 20, 64, Math.PI * 0.52);
+    const arcGeo = new THREE.TorusGeometry(2.85, 0.22, 14, 44, Math.PI * 0.52);
     const arc = new THREE.Mesh(arcGeo, i === 1 ? emeraldMat : frostedGlassMat);
     arc.rotation.z = (i * Math.PI * 2) / 3;
     examplesGroup.add(arc);
@@ -138,15 +146,16 @@ export function initThreeBackground(canvas: HTMLCanvasElement): EcoThreeControll
     color: 0x3b9678,
     roughness: 0.26,
     metalness: 0.08,
-    transmission: 0.35,
+    clearcoat: 0.85,
+    clearcoatRoughness: 0.14,
     transparent: true,
     opacity: 0.7,
   });
-  const earthSphere = new THREE.Mesh(new THREE.SphereGeometry(2.1, 42, 42), earthMat);
+  const earthSphere = new THREE.Mesh(new THREE.SphereGeometry(2.1, 28, 24), earthMat);
   benefitsGroup.add(earthSphere);
   const meridianCage = new THREE.Mesh(new THREE.IcosahedronGeometry(2.45, 2), wireEcoMat);
   benefitsGroup.add(meridianCage);
-  const atmosphereRing = new THREE.Mesh(new THREE.TorusGeometry(3.0, 0.04, 16, 90), emeraldMat);
+  const atmosphereRing = new THREE.Mesh(new THREE.TorusGeometry(3.0, 0.04, 12, 56), emeraldMat);
   atmosphereRing.rotation.set(1.15, 0.35, 0);
   benefitsGroup.add(atmosphereRing);
   benefitsGroup.scale.setScalar(0.001);
@@ -183,63 +192,102 @@ export function initThreeBackground(canvas: HTMLCanvasElement): EcoThreeControll
   };
 
   const clock = new THREE.Clock();
+  let elapsed = 0;
   let smoothStepAngle = 0;
   let smoothEarthPulse = 0;
   let rafId = 0;
+  let destroyed = false;
 
   const render3D = () => {
-    const t = clock.getElapsedTime();
-    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-    const scrollProgress = window.scrollY / maxScroll;
+    if (destroyed || document.hidden) {
+      rafId = 0;
+      return;
+    }
+
+    const dt = Math.min(clock.getDelta(), 0.05);
+    elapsed += dt;
+    const t = elapsed;
+    const scrollProgress = state.scrollProgress;
+
+    const weightAlpha = 1 - Math.exp(-3.8 * dt);
+    const stepAlpha = 1 - Math.exp(-4.4 * dt);
+    const pulseAlpha = 1 - Math.exp(-5.0 * dt);
+    const camAlpha = 1 - Math.exp(-2.5 * dt);
 
     (Object.keys(groups) as EcoSceneName[]).forEach((key) => {
       const targetWeight = state.activeScene === key ? 1 : 0;
-      state.weights[key] += (targetWeight - state.weights[key]) * 0.06;
+      state.weights[key] += (targetWeight - state.weights[key]) * weightAlpha;
       const w = state.weights[key];
       const grp = groups[key];
       grp.visible = w > 0.01;
-      const pulseScale = key === "benefits" ? 1 + smoothEarthPulse * 0.08 : 1;
-      grp.scale.setScalar(Math.max(0.001, w * pulseScale));
+      if (grp.visible) {
+        const pulseScale = key === "benefits" ? 1 + smoothEarthPulse * 0.08 : 1;
+        grp.scale.setScalar(Math.max(0.001, w * pulseScale));
+      }
     });
 
-    smoothStepAngle += (state.stepAngle - smoothStepAngle) * 0.07;
-    smoothEarthPulse += (state.earthPulse - smoothEarthPulse) * 0.08;
-    state.earthPulse *= 0.94;
+    smoothStepAngle += (state.stepAngle - smoothStepAngle) * stepAlpha;
+    smoothEarthPulse += (state.earthPulse - smoothEarthPulse) * pulseAlpha;
+    state.earthPulse *= Math.exp(-3.7 * dt);
 
-    bottleMesh.rotation.y = t * 0.32 + scrollProgress * 2.4;
-    bottleMesh.position.y = -0.1 + Math.sin(t * 0.8) * 0.25;
-    introRingA.rotation.z = t * 0.14;
-    introRingB.rotation.x = 1.1 + Math.sin(t * 0.5) * 0.25;
+    if (introGroup.visible) {
+      bottleMesh.rotation.y = t * 0.32 + scrollProgress * 2.4;
+      bottleMesh.position.y = -0.1 + Math.sin(t * 0.8) * 0.25;
+      introRingA.rotation.z = t * 0.14;
+      introRingB.rotation.x = 1.1 + Math.sin(t * 0.5) * 0.25;
+    }
 
-    examplesGroup.rotation.z = -t * 0.25 - state.loopProgress * Math.PI * 2.5;
-    examplesGroup.rotation.x = Math.sin(t * 0.4) * 0.18;
-    loopCore.rotation.y = t * 0.35;
+    if (examplesGroup.visible) {
+      examplesGroup.rotation.z = -t * 0.25 - state.loopProgress * Math.PI * 2.5;
+      examplesGroup.rotation.x = Math.sin(t * 0.4) * 0.18;
+      loopCore.rotation.y = t * 0.35;
+    }
 
-    howtoGroup.rotation.y = t * 0.2 + smoothStepAngle;
-    howtoGroup.rotation.x = 0.22 + Math.sin(t * 0.5) * 0.08;
-    capsules.forEach((cap, idx) => {
-      const a = t * 0.55 + (idx * Math.PI * 2) / 3 + smoothStepAngle * 0.5;
-      cap.position.x = Math.cos(a) * 2.15;
-      cap.position.z = Math.sin(a) * 2.15;
-      cap.position.y = 0.25 + Math.sin(t * 1.1 + idx) * 0.35;
-      cap.rotation.z = t * 0.6 + idx;
-    });
+    if (howtoGroup.visible) {
+      howtoGroup.rotation.y = t * 0.2 + smoothStepAngle;
+      howtoGroup.rotation.x = 0.22 + Math.sin(t * 0.5) * 0.08;
+      capsules.forEach((cap, idx) => {
+        const a = t * 0.55 + (idx * Math.PI * 2) / 3 + smoothStepAngle * 0.5;
+        cap.position.x = Math.cos(a) * 2.15;
+        cap.position.z = Math.sin(a) * 2.15;
+        cap.position.y = 0.25 + Math.sin(t * 1.1 + idx) * 0.35;
+        cap.rotation.z = t * 0.6 + idx;
+      });
+    }
 
-    earthSphere.rotation.y = t * 0.22 + scrollProgress * 3.0;
-    meridianCage.rotation.y = -t * 0.14 + scrollProgress * 2.0;
-    meridianCage.rotation.x = 0.3;
-    atmosphereRing.rotation.z = t * 0.18;
+    if (benefitsGroup.visible) {
+      earthSphere.rotation.y = t * 0.22 + scrollProgress * 3.0;
+      meridianCage.rotation.y = -t * 0.14 + scrollProgress * 2.0;
+      meridianCage.rotation.x = 0.3;
+      atmosphereRing.rotation.z = t * 0.18;
+    }
 
     particles.rotation.y = t * 0.025 + scrollProgress * 0.5;
 
-    camera.position.x += (state.pointerNX * 0.5 - camera.position.x) * 0.04;
-    camera.position.y += (-state.pointerNY * 0.38 - camera.position.y) * 0.04;
+    camera.position.x += (state.pointerNX * 0.5 - camera.position.x) * camAlpha;
+    camera.position.y += (-state.pointerNY * 0.38 - camera.position.y) * camAlpha;
     camera.lookAt(0, 0, -1.5);
 
     renderer.render(scene, camera);
     rafId = requestAnimationFrame(render3D);
   };
-  rafId = requestAnimationFrame(render3D);
+
+  const onVisibilityChange = () => {
+    if (document.hidden) {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    } else if (!destroyed && !rafId) {
+      clock.getDelta();
+      rafId = requestAnimationFrame(render3D);
+    }
+  };
+  document.addEventListener("visibilitychange", onVisibilityChange);
+
+  if (!document.hidden) {
+    rafId = requestAnimationFrame(render3D);
+  }
 
   return {
     setActiveScene: (name) => {
@@ -258,8 +306,13 @@ export function initThreeBackground(canvas: HTMLCanvasElement): EcoThreeControll
       state.pointerNX = nx;
       state.pointerNY = ny;
     },
+    setScrollProgress: (p) => {
+      state.scrollProgress = p;
+    },
     destroy: () => {
-      cancelAnimationFrame(rafId);
+      destroyed = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("resize", onResize);
       renderer.dispose();
     },

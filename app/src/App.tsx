@@ -24,22 +24,9 @@ function renderWords(text: string) {
   ));
 }
 
-export default function App() {
-  const [lang, setLang] = useState<Lang>("en");
-  const [activeSlide, setActiveSlide] = useState(1);
-  const [activeHowTo, setActiveHowTo] = useState(0);
-  const [activeBenefit, setActiveBenefit] = useState(0);
+function PresenterTimer() {
   const [elapsedSec, setElapsedSec] = useState(0);
   const [timerOn, setTimerOn] = useState(false);
-
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const cursorRef = useRef<HTMLDivElement>(null);
-  const lenisRef = useRef<Lenis | null>(null);
-  const threeRef = useRef<EcoThreeController | null>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
-  const progressFillRef = useRef<HTMLDivElement>(null);
-
-  const t = COPY[lang];
 
   useEffect(() => {
     if (!timerOn) return undefined;
@@ -54,6 +41,39 @@ export default function App() {
       : elapsedSec >= 165
         ? "bg-emerald-700 text-white border-emerald-700"
         : "bg-white/75 text-neutral-800 border-black/15";
+
+  return (
+    <button
+      type="button"
+      className={`cursor-pointer rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums transition-colors ${timerTone}`}
+      title="Click: start/pause · Double-click: reset (3:00 target)"
+      aria-label={`Presentation timer ${timerText}`}
+      onClick={() => setTimerOn((v) => !v)}
+      onDoubleClick={() => {
+        setTimerOn(false);
+        setElapsedSec(0);
+      }}
+    >
+      {timerOn ? "● " : ""}
+      {timerText}
+    </button>
+  );
+}
+
+export default function App() {
+  const [lang, setLang] = useState<Lang>("en");
+  const [activeSlide, setActiveSlide] = useState(1);
+  const [activeHowTo, setActiveHowTo] = useState(0);
+  const [activeBenefit, setActiveBenefit] = useState(0);
+
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const cursorRef = useRef<HTMLDivElement>(null);
+  const lenisRef = useRef<Lenis | null>(null);
+  const threeRef = useRef<EcoThreeController | null>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const progressFillRef = useRef<HTMLDivElement>(null);
+
+  const t = COPY[lang];
 
   useEffect(() => {
     document.body.setAttribute("data-lang", lang);
@@ -72,24 +92,28 @@ export default function App() {
       let dotX = mouseX;
       let dotY = mouseY;
 
+      const tickCursor = () => {
+        dotX += (mouseX - dotX) * 0.2;
+        dotY += (mouseY - dotY) * 0.2;
+        cursorDot.style.transform = `translate3d(${dotX}px, ${dotY}px, 0) translate(-50%, -50%)`;
+        if (Math.abs(mouseX - dotX) >= 0.15 || Math.abs(mouseY - dotY) >= 0.15) {
+          rafCursor = requestAnimationFrame(tickCursor);
+        } else {
+          rafCursor = 0;
+        }
+      };
+
       const onMove = (e: MouseEvent) => {
         mouseX = e.clientX;
         mouseY = e.clientY;
         threeRef.current?.setPointer((e.clientX / window.innerWidth - 0.5) * 2, (e.clientY / window.innerHeight - 0.5) * 2);
+        if (!rafCursor) rafCursor = requestAnimationFrame(tickCursor);
       };
-      window.addEventListener("mousemove", onMove);
-
-      const tickCursor = () => {
-        dotX += (mouseX - dotX) * 0.2;
-        dotY += (mouseY - dotY) * 0.2;
-        cursorDot.style.left = `${dotX}px`;
-        cursorDot.style.top = `${dotY}px`;
-        rafCursor = requestAnimationFrame(tickCursor);
-      };
+      window.addEventListener("mousemove", onMove, { passive: true });
       rafCursor = requestAnimationFrame(tickCursor);
 
       return () => {
-        cancelAnimationFrame(rafCursor);
+        if (rafCursor) cancelAnimationFrame(rafCursor);
         window.removeEventListener("mousemove", onMove);
       };
     }
@@ -105,13 +129,16 @@ export default function App() {
     }
 
     const lenis = new Lenis({
-      lerp: 0.085,
+      lerp: 0.12,
       smoothWheel: true,
       wheelMultiplier: 0.95,
     });
     lenisRef.current = lenis;
 
-    lenis.on("scroll", ScrollTrigger.update);
+    lenis.on("scroll", (e) => {
+      ScrollTrigger.update();
+      threeRef.current?.setScrollProgress(e.progress || 0);
+    });
     const onTick = (time: number) => {
       lenis.raf(time * 1000);
     };
@@ -180,7 +207,7 @@ export default function App() {
             trigger: ".kinetic-display",
             start: "top bottom",
             end: "bottom top",
-            scrub: 1,
+            scrub: true,
           },
         });
         gsap.to(displayLines[1], {
@@ -190,7 +217,7 @@ export default function App() {
             trigger: ".kinetic-display",
             start: "top bottom",
             end: "bottom top",
-            scrub: 1,
+            scrub: true,
           },
         });
       }
@@ -260,13 +287,14 @@ export default function App() {
           return Math.max(0, trackWidth - (window.innerWidth - viewportOffset));
         };
 
+        let lastSlide = 1;
         gsap.to(track, {
           x: () => -getScrollDistance(),
           ease: "none",
           scrollTrigger: {
             trigger: horizontalSection,
             pin: ".horizontal-pin",
-            scrub: 1,
+            scrub: true,
             anticipatePin: 1,
             invalidateOnRefresh: true,
             end: () => `+=${getScrollDistance() + window.innerHeight * 0.45}`,
@@ -276,7 +304,10 @@ export default function App() {
                 progressFillRef.current.style.transform = `scaleX(${self.progress})`;
               }
               const idx = Math.min(8, Math.max(1, Math.round(self.progress * 7) + 1));
-              setActiveSlide(idx);
+              if (idx !== lastSlide) {
+                lastSlide = idx;
+                setActiveSlide(idx);
+              }
             },
           },
         });
@@ -326,7 +357,7 @@ export default function App() {
               trigger: section,
               start: "top bottom",
               end: "bottom top",
-              scrub: 1,
+              scrub: true,
             },
           });
           gsap.to(masks[1], {
@@ -336,7 +367,7 @@ export default function App() {
               trigger: section,
               start: "top bottom",
               end: "bottom top",
-              scrub: 1,
+              scrub: true,
             },
           });
         }
@@ -423,7 +454,7 @@ export default function App() {
         scrollTrigger: {
           trigger: "#finale",
           pin: ".portal-pin",
-          scrub: 1,
+          scrub: true,
           anticipatePin: 1,
           start: "top top",
           end: "+=150%",
@@ -561,20 +592,7 @@ export default function App() {
             {t.nav_benefits}
           </a>
 
-          <button
-            type="button"
-            className={`cursor-pointer rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums transition-colors ${timerTone}`}
-            title="Click: start/pause · Double-click: reset (3:00 target)"
-            aria-label={`Presentation timer ${timerText}`}
-            onClick={() => setTimerOn((v) => !v)}
-            onDoubleClick={() => {
-              setTimerOn(false);
-              setElapsedSec(0);
-            }}
-          >
-            {timerOn ? "● " : ""}
-            {timerText}
-          </button>
+          <PresenterTimer />
 
           <GlassTabs
             aria-label="Language"
@@ -633,10 +651,10 @@ export default function App() {
         <section className="statement-section" id="statement">
           <div className="poster-container statement-stage">
             <figure className="float-frame float-left" aria-hidden="true">
-              <img src="./assets/scene-botanical.jpg" alt="" loading="lazy" />
+              <img src="./assets/scene-botanical.jpg" alt="" loading="lazy" decoding="async" />
             </figure>
             <figure className="float-frame float-right" aria-hidden="true">
-              <img src="./assets/docx/image6.png" alt="" loading="lazy" />
+              <img src="./assets/docx/image6.png" alt="" loading="lazy" decoding="async" />
             </figure>
 
             <div className="kinetic-display" aria-label="Recycle Single-Use Items">
@@ -693,7 +711,7 @@ export default function App() {
                       <span className="card-cat">{item.cat}</span>
                     </div>
                     <div className="card-media mat-photo">
-                      <img src={item.img} alt={item.alt} loading="lazy" />
+                      <img src={item.img} alt={item.alt} loading="lazy" decoding="async" />
                     </div>
                     <div className="card-body">
                       <h3 className="card-title">{item.title}</h3>
@@ -725,6 +743,7 @@ export default function App() {
               alt="Sustainable craft studio workbench with glass bottles, recycled paper, and botanicals"
               className="parallax-image"
               loading="lazy"
+              decoding="async"
             />
             <div className="parallax-scrim" aria-hidden="true" />
           </div>
@@ -750,7 +769,7 @@ export default function App() {
               <h2 className="archive-title">{renderWords(t.m3_title)}</h2>
               <p className="story-sub">{t.m3_sub}</p>
 
-              <GlassCard live tint={0.68} className="relative mt-6 inline-flex items-center gap-4 rounded-2xl px-5 py-3.5">
+              <GlassCard tint={0.68} className="relative mt-6 inline-flex items-center gap-4 rounded-2xl px-5 py-3.5">
                 <div className="flex items-baseline gap-1" aria-live="polite">
                   <span className="story-counter-num">{String(activeHowTo + 1).padStart(2, "0")}</span>
                   <span className="story-counter-total">/ 09</span>
@@ -789,6 +808,7 @@ export default function App() {
               alt="Crystal-clear turquoise ocean meeting pristine white sand"
               className="parallax-image"
               loading="lazy"
+              decoding="async"
             />
             <div className="parallax-scrim scrim-ocean" aria-hidden="true" />
           </div>
@@ -814,12 +834,13 @@ export default function App() {
               <h2 className="archive-title">{renderWords(t.m4_title)}</h2>
               <p className="story-sub">{t.m4_sub}</p>
 
-              <GlassCard live tint={0.68} className="relative mt-6 flex max-w-sm items-center gap-3.5 rounded-2xl p-3">
+              <GlassCard tint={0.68} className="relative mt-6 flex max-w-sm items-center gap-3.5 rounded-2xl p-3">
                 <img
                   src="./assets/scene-botanical.jpg"
                   alt="Sunlit conservatory with terracotta planters and recycled glass vessels"
                   className="h-20 w-20 shrink-0 rounded-xl object-cover"
                   loading="lazy"
+                  decoding="async"
                 />
                 <div className="flex flex-col gap-1">
                   <div className="flex items-center gap-2 text-xs font-semibold text-neutral-700" aria-live="polite">
@@ -873,6 +894,7 @@ export default function App() {
                 src="./assets/finale-nature.jpg"
                 alt="Vibrant green meadow with sunlit daisy flower symbolizing a thriving recycled planet"
                 className="portal-bg"
+                decoding="async"
               />
               <div className="portal-scrim" aria-hidden="true" />
 
